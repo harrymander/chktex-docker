@@ -4,20 +4,20 @@ RUN apk update --no-cache && apk add --no-cache \
     alpine-sdk \
     autoconf \
     automake \
+    git \
     pcre2-dev
 
-ADD --checksum=sha256:6b852d1f6dec292c6ecb1a04154dcf2edc8598a2dd73c974ebe183b53cd26d03 \
-    https://cgit.git.savannah.gnu.org/cgit/chktex.git/snapshot/chktex-version-1.7.9.tar.gz \
-    /src/
-
 WORKDIR /src
-RUN tar xzvf /src/chktex-version-1.7.9.tar.gz
+RUN git clone --depth=1 --branch=version-1.7.9 \
+    https://https.git.savannah.gnu.org/git/chktex.git chktex
 
-WORKDIR /src/chktex-version-1.7.9/chktex
-RUN ./autogen.sh
-RUN ./configure && make -j
+# Check cloned branch matches SHA (if not, will fail due to shallow clone)
+RUN git -C chktex checkout f77a853787f6ec9751ecd0846530d50f8a58ff84
+
+WORKDIR /src/chktex/chktex
+RUN ./autogen.sh && ./configure && make -j
 
 FROM alpine:3
 
-COPY --from=build /src/chktex-version-1.7.9/chktex/chktex /usr/local/bin/chktex
-COPY --from=build /src/chktex-version-1.7.9/chktex/chktexrc /usr/local/etc/chktexrc
+COPY --from=build /src/chktex/chktex/chktex /usr/local/bin/chktex
+COPY --from=build /src/chktex/chktex/chktexrc /usr/local/etc/chktexrc
